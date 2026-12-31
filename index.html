@@ -725,49 +725,39 @@
         auth = getAuth(app);
       
         // RULE 3: Auth FIRST before any Firestore queries
-  onAuthStateChanged(auth, (user) => {
-  const overlay = document.getElementById('authOverlay');
-  if (user) {
-        currentUser = user;
-        userId = user.uid;
-        isCloudReady = true;
-        overlay?.classList.add('hidden');
-        updateSyncUI('syncing', 'Connecting to your Aura Impex cloud workspace...');
-        subscribeToCloudData();
-      } 
-  else {
-        isCloudReady = false;
-        overlay?.classList.remove('hidden');
-        updateSyncUI('offline', 'Please sign in to sync your Aura Impex data.');
-      }
-    });
-    
-    document.getElementById('authForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const errEl = document.getElementById('authError');
-      errEl.classList.add('hidden');
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
+
+        onAuthStateChanged(auth, (user) => {
+          const overlay = document.getElementById('authOverlay');
+          if (user) {
+            currentUser = user;
+            userId = user.uid;
+            isCloudReady = true;
+            overlay?.classList.add('hidden');
+            updateSyncUI('syncing', 'Connecting to your Aura Impex cloud workspace...');
+            subscribeToCloudData();
+          } else {
+            currentUser = null;
+            userId = null;
+            isCloudReady = false;
+            overlay?.classList.remove('hidden');
+            updateSyncUI('offline', 'Please sign in to sync your Aura Impex data.');
+          }
+        });
+
+        document.getElementById('authForm')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('loginEmail').value.trim();
+          const password = document.getElementById('loginPassword').value;
+          const errEl = document.getElementById('authError');
+          errEl.classList.add('hidden');
+          try {
+            await signInWithEmailAndPassword(auth, email, password);
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        });
       } catch (err) {
-        errEl.textContent = err.message;
-        errEl.classList.remove('hidden');
-      }
-    });
-
-        currentUser = auth.currentUser;
-        if (!currentUser) {
-          updateSyncUI('offline', 'Authentication unavailable. Working offline.');
-          return;
-        }
-        userId = currentUser.uid;
-        isCloudReady = true;
-        updateSyncUI('syncing', 'Connecting to your Aura Impex cloud workspace...');
-
-        subscribeToCloudData();
-      } 
-      catch (err) {
         console.error('Firebase init error:', err);
         updateSyncUI('offline', 'Could not reach cloud. Working in offline mode.');
       }
