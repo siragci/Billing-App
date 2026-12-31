@@ -711,15 +711,19 @@
 
     async function initFirebaseAndSync() {
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          updateSyncUI('offline', 'Cloud config not detected. Running in offline session mode.');
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const firebaseConfig = {
+                                  apiKey: "AIzaSyDW7757wDJMZe3CpYpccdURNi0CsvWk70o",
+                                  authDomain: "aura-impex-bill.firebaseapp.com",
+                                  projectId: "aura-impex-bill",
+                                  storageBucket: "aura-impex-bill.firebasestorage.app",
+                                  messagingSenderId: "677551987950",
+                                  appId: "1:677551987950:web:4d488db804b9e43debe7ff",
+                                  measurementId: "G-KKRXKXVHYZ"
+                                };
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
-
+      
         // RULE 3: Auth FIRST before any Firestore queries
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
@@ -737,7 +741,8 @@
         updateSyncUI('syncing', 'Connecting to your Aura Impex cloud workspace...');
 
         subscribeToCloudData();
-      } catch (err) {
+      } 
+      catch (err) {
         console.error('Firebase init error:', err);
         updateSyncUI('offline', 'Could not reach cloud. Working in offline mode.');
       }
