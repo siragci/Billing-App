@@ -27,15 +27,15 @@
         margin: 0 !important;
         padding: 0 !important;
         -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
+        print-color-adjust: exact !ant;
       }
-      .no-print { display: none !important; }
+      .no-print { display: none !ant; }
       #print-area {
-        display: block !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 12mm !important;
+        display: block !ant;
+        width: 100% !ant;
+        max-width: 100% !ant;
+        margin: 0 !ant;
+        padding: 12mm !ant;
       }
       @page { size: A4; margin: 8mm; }
     }
@@ -519,8 +519,8 @@
   <div id="print-area" class="bg-white text-slate-900"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+     { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+     { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -725,11 +725,36 @@
         auth = getAuth(app);
       
         // RULE 3: Auth FIRST before any Firestore queries
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
+  onAuthStateChanged(auth, (user) => {
+  const overlay = document.getElementById('authOverlay');
+  if (user) {
+        currentUser = user;
+        userId = user.uid;
+        isCloudReady = true;
+        overlay?.classList.add('hidden');
+        updateSyncUI('syncing', 'Connecting to your Aura Impex cloud workspace...');
+        subscribeToCloudData();
+      } 
+  else {
+        isCloudReady = false;
+        overlay?.classList.remove('hidden');
+        updateSyncUI('offline', 'Please sign in to sync your Aura Impex data.');
+      }
+    });
+    
+    document.getElementById('authForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
 
         currentUser = auth.currentUser;
         if (!currentUser) {
@@ -1716,5 +1741,19 @@
 
     window.addEventListener('DOMContentLoaded', initUI);
   </script>
+  <div id="authOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/90 p-4">
+  <form id="authForm" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4">
+    <h2 class="text-xl font-bold text-slate-800">Aura Impex Login</h2>
+    <input id="loginEmail" type="email" required placeholder="Email"
+      class="w-full rounded-lg border px-3 py-2 text-sm" />
+    <input id="loginPassword" type="password" required placeholder="Password"
+      class="w-full rounded-lg border px-3 py-2 text-sm" />
+    <p id="authError" class="hidden text-xs text-red-600"></p>
+    <button type="submit"
+      class="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+      Sign In & Sync
+    </button>
+  </form>
+</div>
 </body>
 </html>
