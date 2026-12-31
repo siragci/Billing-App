@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aura Impex — Tiles, Granite & Stone Billing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print Styles for Crisp A4 Invoice PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 12mm !important;
+      }
+      @page { size: A4; margin: 8mm; }
+    }
+
+    #print-area { display: none; }
+
+    .tab-panel { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirmation Modal (never uses alert/confirm) -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Are you sure?</p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="no-print bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center shrink-0 shadow-inner">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="header-shop-name" class="text-base sm:text-lg font-bold tracking-tight truncate">Aura Impex</h1>
+            <p class="text-[11px] text-slate-400 truncate">Tiles • Granite • Sadarahalli • Adhesives</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+          <button data-tab="bill" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 bg-indigo-600 text-white shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            New Bill
+          </button>
+          <button data-tab="history" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Invoices
+          </button>
+          <button data-tab="inventory" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            Inventory
+          </button>
+          <button data-tab="settings" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Shop & Sync
+          </button>
+          <button id="signOutBtn" type="button"
+            class="hidden ml-1 rounded-lg border border-slate-600 bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600 transition">
+            Sign Out
+          </button>
+        </nav>
+
+        <!-- Real-Time Cloud Sync Status Pill -->
+        <button id="header-sync-pill" class="flex items-center gap-2 text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-full text-slate-200 transition shrink-0" title="Click to view Cloud Sync details">
+          <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-label" class="hidden sm:inline font-medium">Connecting...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <div class="md:hidden border-t border-slate-800 bg-slate-900/95 px-2 py-2 flex items-center justify-around gap-1">
+      <button data-tab="bill" class="nav-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium transition flex flex-col items-center gap-1 bg-indigo-600 text-white">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span>New Bill</span>
+      </button>
+      <button data-tab="history" class="nav-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium transition flex flex-col items-center gap-1 text-slate-300 hover:bg-slate-800">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span>Invoices</span>
+      </button>
+      <button data-tab="inventory" class="nav-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium transition flex flex-col items-center gap-1 text-slate-300 hover:bg-slate-800">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        <span>Prices</span>
+      </button>
+      <button data-tab="settings" class="nav-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium transition flex flex-col items-center gap-1 text-slate-300 hover:bg-slate-800">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+        <span>Sync</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: NEW BILL / INVOICE BUILDER ==================== -->
+    <section id="tab-bill" class="tab-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 id="bill-mode-heading" class="text-2xl font-bold text-slate-900">Create New Bill</h2>
+          <p class="text-sm text-slate-500">All entered prices are <strong>GST-Inclusive</strong>. Automatic CGST/SGST & 3-decimal slab sq.ft. calculation.</p>
+        </div>
+        <button id="btn-reset-bill" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-xs self-start sm:self-auto">
+          Clear / New Bill
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- Customer & Invoice Meta -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">1</span>
+                Invoice & Customer Details
+              </h3>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-medium text-slate-500">Tax Type:</label>
+                <select id="bill-tax-type" class="text-xs font-semibold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="CGST_SGST">CGST + SGST (Local)</option>
+                  <option value="IGST">IGST (Inter-state)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Invoice #</label>
+                <input id="bill-inv-no" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Invoice Date</label>
+                <input id="bill-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Status</label>
+                <select id="bill-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <option value="Unpaid">Unpaid</option>
+                  <option value="Partial">Partial Payment</option>
+                  <option value="Paid">Paid</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name <span class="text-rose-500">*</span></label>
+                <input id="cust-name" type="text" placeholder="e.g., Ramesh Kumar / ABC Builders" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                <input id="cust-phone" type="tel" placeholder="e.g., 9876543210" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Address / Site</label>
+                <input id="cust-address" type="text" placeholder="Site or billing address" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Customer GSTIN (Optional)</label>
+                <input id="cust-gstin" type="text" placeholder="e.g., 29ABCDE1234F1Z5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Material Card -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+              <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">2</span>
+              Add Material to Bill
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+                <select id="item-category" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sub-Category / Size</label>
+                <select id="item-subcategory" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Rate (₹ <span id="item-unit-label">per box</span>, Incl. GST)</label>
+                <input id="item-rate" type="number" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">GST % (Inclusive)</label>
+                <input id="item-gst" type="number" min="0" max="100" step="0.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div id="standard-qty-wrapper" class="col-span-2 sm:col-span-1">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Quantity (<span id="item-qty-unit-label">boxes</span>)</label>
+                <input id="item-qty" type="number" min="0.001" step="any" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+
+            <!-- DEDICATED MULTI-SLAB INCHES CALCULATOR (Granite & Lapotra ONLY) -->
+            <div id="slab-calculator-section" class="hidden mt-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 p-4 sm:p-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-indigo-200/70">
+                <div>
+                  <h4 class="text-sm font-bold text-indigo-950 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    Number of Slabs & Inches Measurements
+                  </h4>
+                  <p class="text-xs text-indigo-700 mt-0.5">Formula: (Length × Width) ÷ 144 • Kept to <strong>exact 3 decimals</strong> (NO round-up)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="text-xs font-semibold text-indigo-900">No. of Slabs:</label>
+                  <input id="slab-count-input" type="number" min="1" max="100" value="1" class="w-16 rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-sm font-bold text-center text-indigo-950 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <button id="btn-add-slab-row" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-xs">
+                    + Add Slab
+                  </button>
+                </div>
+              </div>
+
+              <div id="slab-rows-container" class="mt-3 space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+
+              <div class="mt-4 pt-3 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div class="flex items-center gap-4">
+                  <span class="text-indigo-900">Total Slabs: <strong id="slab-total-count" class="text-indigo-950">0</strong></span>
+                  <span class="text-indigo-900">Total Area: <strong id="slab-total-sqft" class="text-indigo-700 text-base">0.000 sq.ft.</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Line Preview & Add Button -->
+            <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100">
+              <div class="text-xs sm:text-sm text-slate-600 space-y-0.5">
+                <div>Line Total (Incl. GST): <strong id="preview-line-total" class="text-slate-900 text-base">₹0.00</strong></div>
+                <div class="text-[11px] text-slate-500">
+                  Taxable Base: <span id="preview-base">₹0.00</span> • GST: <span id="preview-gst">₹0.00</span>
+                </div>
+              </div>
+              <button id="btn-add-item" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Add to Invoice
+              </button>
+            </div>
+          </div>
+
+          <!-- Added Line Items -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+              <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">3</span>
+              Bill Items (<span id="bill-items-count">0</span>)
+            </h3>
+
+            <div id="bill-items-empty" class="text-center py-10 text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
+              <svg class="w-10 h-10 mx-auto mb-2 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <p class="text-sm font-medium text-slate-500">No items added yet</p>
+              <p class="text-xs mt-0.5">Select a category above and click "Add to Invoice"</p>
+            </div>
+
+            <div id="bill-items-list" class="space-y-3 hidden"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Summary -->
+        <div class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+          <div class="bg-slate-900 text-white rounded-2xl shadow-xl p-5 sm:p-6 border border-slate-800">
+            <h3 class="text-base font-bold mb-4 flex items-center justify-between">
+              <span>Invoice Summary</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">GST Inclusive</span>
+            </h3>
+
+            <div class="space-y-2.5 text-sm">
+              <div class="flex justify-between text-slate-300">
+                <span>Subtotal (Incl. GST)</span>
+                <span id="sum-subtotal" class="font-semibold text-white">₹0.00</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-slate-300">
+                <span>Discount (₹)</span>
+                <input id="bill-discount" type="number" min="0" step="0.01" value="0" class="w-24 text-right rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm font-semibold text-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+
+              <div class="pt-3 border-t border-slate-800 space-y-2 text-xs">
+                <div class="text-slate-400 font-semibold uppercase tracking-wider">Reverse GST Breakdown</div>
+                <div class="flex justify-between text-slate-300">
+                  <span>Taxable Base Value</span>
+                  <span id="sum-taxable" class="font-medium text-white">₹0.00</span>
+                </div>
+                <div id="sum-cgst-row" class="flex justify-between text-slate-300">
+                  <span>CGST</span>
+                  <span id="sum-cgst" class="font-medium text-white">₹0.00</span>
+                </div>
+                <div id="sum-sgst-row" class="flex justify-between text-slate-300">
+                  <span>SGST</span>
+                  <span id="sum-sgst" class="font-medium text-white">₹0.00</span>
+                </div>
+                <div id="sum-igst-row" class="hidden flex justify-between text-slate-300">
+                  <span>IGST</span>
+                  <span id="sum-igst" class="font-medium text-white">₹0.00</span>
+                </div>
+                <div class="flex justify-between text-indigo-300 font-medium">
+                  <span>Total GST Included</span>
+                  <span id="sum-total-gst">₹0.00</span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-700 flex items-center justify-between">
+                <span class="text-base font-bold">Grand Total</span>
+                <span id="sum-grand-total" class="text-2xl font-extrabold text-emerald-400">₹0.00</span>
+              </div>
+
+              <div id="partial-paid-wrapper" class="hidden pt-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-slate-300">
+                  <span>Amount Paid (₹)</span>
+                  <input id="bill-paid-amount" type="number" min="0" step="0.01" value="0" class="w-28 text-right rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm font-semibold text-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div class="flex justify-between text-xs text-amber-300 mt-1.5 font-medium">
+                  <span>Balance Due</span>
+                  <span id="sum-balance-due">₹0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 space-y-2.5">
+              <button id="btn-save-invoice" class="w-full py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-sm transition shadow-lg flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                Save to Cloud
+              </button>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-print-invoice" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                  Print / PDF
+                </button>
+                <button id="btn-whatsapp-share" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                  WhatsApp
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600">
+            <label class="block font-semibold text-slate-700 mb-1">Invoice Notes (Optional)</label>
+            <textarea id="bill-notes" rows="2" placeholder="Delivery notes, unloading terms, vehicle no..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SAVED INVOICES ==================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Saved Invoices (Cloud Synced)</h2>
+          <p class="text-sm text-slate-500">Live list synced across your phone, tablet, and Windows PC.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="history-search" type="text" placeholder="Search invoice # or customer..." class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none w-56" />
+          <select id="history-status-filter" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="All">All Statuses</option>
+            <option value="Paid">Paid</option>
+            <option value="Partial">Partial</option>
+            <option value="Unpaid">Unpaid</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-xs font-medium text-slate-500">Total Invoices</div>
+          <div id="kpi-total-count" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-xs font-medium text-slate-500">Total Billed</div>
+          <div id="kpi-total-billed" class="text-2xl font-extrabold text-indigo-600 mt-1">₹0.00</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-xs font-medium text-slate-500">Paid Invoices</div>
+          <div id="kpi-paid-count" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-xs font-medium text-slate-500">Unpaid / Partial</div>
+          <div id="kpi-pending-amount" class="text-2xl font-extrabold text-amber-600 mt-1">₹0.00</div>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: INVENTORY & PRICES ==================== -->
+    <section id="tab-inventory" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Inventory & GST-Inclusive Prices</h2>
+          <p class="text-sm text-slate-500">Updates sync instantly to all connected devices.</p>
+        </div>
+        <button id="btn-reset-catalog" class="px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+          Reset Default Catalog
+        </button>
+      </div>
+
+      <div id="inventory-categories-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+    </section>
+
+    <!-- ==================== TAB 4: SHOP SETTINGS & CLOUD SYNC ==================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-6 max-w-4xl">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">Shop Settings & Cloud Sync</h2>
+        <p class="text-sm text-slate-500">Manage Aura Impex business details and check live multi-device synchronization.</p>
+      </div>
+
+      <!-- Cloud Sync Status Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div id="sync-card-icon" class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Cloud Sync Status: <span id="sync-card-status" class="text-amber-600">Connecting...</span></h3>
+              <p id="sync-card-desc" class="text-xs text-slate-500 mt-0.5">Invoices, inventory prices, and settings sync automatically across devices.</p>
+            </div>
+          </div>
+          <div class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-700 break-all max-w-full sm:max-w-xs">
+            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Sync Account ID (User ID)</div>
+            <div id="sync-user-id" class="font-mono font-semibold text-slate-900 mt-0.5 select-all">—</div>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Last synced: <strong id="sync-last-time" class="text-slate-700">Waiting...</strong></span>
+          <span>Offline protection: <strong class="text-emerald-700">In-memory fallback active if offline</strong></span>
+        </div>
+      </div>
+
+      <!-- Shop Details Form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <h3 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">Business Details (Printed on A4 Invoice)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Business / Showroom Name</label>
+            <input id="set-shop-name" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number(s)</label>
+            <input id="set-phone" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Shop GSTIN</label>
+            <input id="set-gstin" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Address</label>
+            <textarea id="set-address" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Invoice Number Prefix</label>
+            <input id="set-inv-prefix" type="text" placeholder="AI-2026-" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Next Invoice Sequence #</label>
+            <input id="set-inv-seq" type="number" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Terms & Conditions</label>
+            <textarea id="set-terms" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex justify-end">
+          <button id="btn-save-settings" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow">
+            Save & Sync Settings
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== A4 PRINTABLE INVOICE AREA ==================== -->
+  <div id="print-area" class="bg-white text-slate-900"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DEFAULT_SETTINGS = {
+      shopName: 'Aura Impex',
+      address: '#2773, Outer ring road, 2nd Stage Rajeev Nagar, Mysuru - 570019',
+      phone: '9686864786',
+      gstin: '29BUWPR5325Q1ZB',
+      invPrefix: 'AI-2026-',
+      invSeq: 1,
+      terms: '1. Goods once sold will not be taken back or exchanged.\n2. Granite & natural stones may have natural color/vein variations.\n3. Verify slab measurements before loading.\n4. Subject to Mysuru jurisdiction.'
+    };
+
+    const DEFAULT_CATALOG = [
+      {
+        id: 'vitrified_tiles',
+        name: 'Vitrified Tiles',
+        unit: 'box',
+        unitLabel: 'per box',
+        isSlabCalc: false,
+        items: [
+          { id: 'vt_16x16', name: '16X16', price: 420, gst: 18 },
+          { id: 'vt_2x2', name: '2X2', price: 650, gst: 18 },
+          { id: 'vt_2x4', name: '2X4', price: 980, gst: 18 },
+          { id: 'vt_4x6', name: '4X6', price: 2400, gst: 18 }
+        ]
+      },
+      {
+        id: 'colour_body_slabs',
+        name: 'Colour body Slabs',
+        unit: 'slab',
+        unitLabel: 'per slab',
+        isSlabCalc: false,
+        items: [
+          { id: 'cbs_4x6', name: '4X6', price: 2800, gst: 18 },
+          { id: 'cbs_8x32', name: '8X32', price: 4500, gst: 18 },
+          { id: 'cbs_10x32', name: '10X32', price: 5400, gst: 18 },
+          { id: 'cbs_8x4', name: '8X4', price: 6200, gst: 18 }
+        ]
+      },
+      {
+        id: 'granite',
+        name: 'Granite',
+        unit: 'sq.ft.',
+        unitLabel: 'per sq. ft.',
+        isSlabCalc: true,
+        items: [
+          { id: 'gr_black_20', name: 'Granite Black 20MM', price: 165, gst: 18 },
+          { id: 'gr_black_30', name: 'Granite Black 30MM', price: 210, gst: 18 }
+        ]
+      },
+      {
+        id: 'lapotra',
+        name: 'Lapotra',
+        unit: 'sq.ft.',
+        unitLabel: 'per sq. ft.',
+        isSlabCalc: true,
+        items: [
+          { id: 'lap_std', name: 'Lapotra', price: 185, gst: 18 }
+        ]
+      },
+      {
+        id: 'sadarahalli_stone',
+        name: 'Sadarahalli Stone',
+        unit: 'sq.ft.',
+        unitLabel: 'per sq. ft.',
+        isSlabCalc: false,
+        items: [
+          { id: 'sad_1x1', name: 'Standard 1x1', price: 48, gst: 18 },
+          { id: 'sad_2x2', name: 'Standard 2x2', price: 55, gst: 18 },
+          { id: 'sad_1x2', name: 'Standard 1x2', price: 52, gst: 18 },
+          { id: 'sad_custom', name: 'Custom Standard Size', price: 60, gst: 18 }
+        ]
+      },
+      {
+        id: 'quartz_sink',
+        name: 'Quartz Kitchen Sink',
+        unit: 'box',
+        unitLabel: 'per box',
+        isSlabCalc: false,
+        items: [
+          { id: 'qks_std', name: 'Quartz Kitchen Sink', price: 4800, gst: 18 }
+        ]
+      },
+      {
+        id: 'tile_border',
+        name: 'Tile Border',
+        unit: 'piece',
+        unitLabel: 'per piece',
+        isSlabCalc: false,
+        items: [
+          { id: 'tb_std', name: 'Tile Border', price: 120, gst: 18 }
+        ]
+      },
+      {
+        id: 'tile_adhesive',
+        name: 'Tile Adhesive 20Kgs',
+        unit: 'bag',
+        unitLabel: 'per bag',
+        isSlabCalc: false,
+        items: [
+          { id: 'ta_20', name: 'Tile Adhesive 20Kgs', price: 420, gst: 18 }
+        ]
+      },
+      {
+        id: 'epoxy',
+        name: 'Epoxy',
+        unit: 'bucket',
+        unitLabel: 'per bucket',
+        isSlabCalc: false,
+        items: [
+          { id: 'ep_5kg', name: '5kg', price: 1850, gst: 18 },
+          { id: 'ep_1kg', name: '1kg', price: 450, gst: 18 }
+        ]
+      },
+      {
+        id: 'grout',
+        name: 'Grout',
+        unit: 'bag',
+        unitLabel: 'per bag',
+        isSlabCalc: false,
+        items: [
+          { id: 'grt_1kg', name: '1kg', price: 95, gst: 18 }
+        ]
+      }
+    ];
+
+    // ---------- Application In-Memory State ----------
+    let catalog = structuredClone(DEFAULT_CATALOG);
+    let settings = structuredClone(DEFAULT_SETTINGS);
+    let invoices = [];
+    let currentBillItems = [];
+    let currentSlabRows = [{ length: '', width: '' }];
+    let editingInvoiceId = null;
+
+    // ---------- Firebase State ----------
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'aura-impex';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let userId = null;
+    let isCloudReady = false;
+    let cloudUnsubscribers = [];
+
+    function unsubscribeCloudData() {
+      cloudUnsubscribers.forEach((unsub) => {
+        try { unsub(); } catch (_) {}
+      });
+      cloudUnsubscribers = [];
+    }
+
+    function updateSyncUI(status, message) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      const cardStatus = document.getElementById('sync-card-status');
+      const cardDesc = document.getElementById('sync-card-desc');
+      const cardIcon = document.getElementById('sync-card-icon');
+      const lastTime = document.getElementById('sync-last-time');
+      const userIdEl = document.getElementById('sync-user-id');
+
+      if (userIdEl) userIdEl.textContent = userId || '—';
+
+      if (status === 'synced') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        label.textContent = 'Cloud Synced';
+        cardStatus.textContent = 'Connected & Synced';
+        cardStatus.className = 'text-emerald-600';
+        cardIcon.className = 'w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0';
+        cardDesc.textContent = message || 'Real-time cloud sync is active across your phone, tablet, and Windows PC.';
+        lastTime.textContent = new Date().toLocaleTimeString();
+      } else if (status === 'syncing') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = 'Syncing...';
+        cardStatus.textContent = 'Syncing...';
+        cardStatus.className = 'text-amber-600';
+        cardIcon.className = 'w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400';
+        label.textContent = 'Offline Mode';
+        cardStatus.textContent = 'Offline / Local Session';
+        cardStatus.className = 'text-rose-600';
+        cardIcon.className = 'w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0';
+        cardDesc.textContent = message || 'Working in offline mode. Reconnect to sync changes to the cloud.';
+      }
+    }
+
+    async function initFirebaseAndSync() {
+      try {
+        const firebaseConfig = {
+          apiKey: "AIzaSyDW7757wDJMZe3CpYpccdURNi0CsvWk70o",
+          authDomain: "aura-impex-bill.firebaseapp.com",
+          projectId: "aura-impex-bill",
+          storageBucket: "aura-impex-bill.firebasestorage.app",
+          messagingSenderId: "677551987950",
+          appId: "1:677551987950:web:4d488db804b9e43debe7ff",
+          measurementId: "G-KKRXKXVHYZ"
+        };
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        onAuthStateChanged(auth, (user) => {
+          const overlay = document.getElementById('authOverlay');
+          const signOutBtn = document.getElementById('signOutBtn');
+
+          if (user) {
+            currentUser = user;
+            userId = user.uid;
+            isCloudReady = true;
+            overlay?.classList.add('hidden');
+            signOutBtn?.classList.remove('hidden');
+            updateSyncUI('syncing', 'Connecting to your Aura Impex cloud workspace...');
+            subscribeToCloudData();
+          } else {
+            unsubscribeCloudData();
+            currentUser = null;
+            userId = null;
+            isCloudReady = false;
+            invoices = [];
+            overlay?.classList.remove('hidden');
+            signOutBtn?.classList.add('hidden');
+            updateSyncUI('offline', 'Please sign in to sync your Aura Impex data.');
+          }
+        });
+
+        document.getElementById('authForm')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('loginEmail').value.trim();
+          const password = document.getElementById('loginPassword').value;
+          const errEl = document.getElementById('authError');
+          errEl.classList.add('hidden');
+          try {
+            await signInWithEmailAndPassword(auth, email, password);
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('signOutBtn')?.addEventListener('click', async () => {
+          try {
+            await signOut(auth);
+            showToast('Signed out.', 'info');
+          } catch (err) {
+            console.error('Sign-out error:', err);
+            showToast('Could not sign out.', 'error');
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        updateSyncUI('offline', 'Could not reach cloud. Working in offline mode.');
+      }
+    }
+
+    function subscribeToCloudData() {
+      if (!currentUser || !db || !userId) return;
+      unsubscribeCloudData();
+
+      // 1. Settings listener
+      const settingsRef = doc(db, 'artifacts', appId, 'users', userId, 'app_state', 'settings');
+      const unsubSettings = onSnapshot(
+        settingsRef,
+        (snap) => {
+          if (snap.exists()) {
+            settings = { ...DEFAULT_SETTINGS, ...snap.data() };
+            applyHeaderShopName();
+            populateSettingsForm();
+            if (!editingInvoiceId) {
+              document.getElementById('bill-inv-no').value = generateNextInvoiceNumber();
+            }
+          } else {
+            setDoc(settingsRef, settings).catch(() => {});
+          }
+          updateSyncUI('synced');
+        },
+        (error) => {
+          console.error('Settings sync error:', error);
+          updateSyncUI('offline', 'Sync error on settings.');
+        }
+      );
+
+      // 2. Catalog listener
+      const catalogRef = doc(db, 'artifacts', appId, 'users', userId, 'app_state', 'catalog');
+      const unsubCatalog = onSnapshot(
+        catalogRef,
+        (snap) => {
+          if (snap.exists() && Array.isArray(snap.data().categories)) {
+            catalog = snap.data().categories;
+            populateCategoryDropdown();
+            if (!document.getElementById('tab-inventory').classList.contains('hidden')) {
+              renderInventory();
+            }
+          } else {
+            setDoc(catalogRef, { categories: catalog }).catch(() => {});
+          }
+          updateSyncUI('synced');
+        },
+        (error) => {
+          console.error('Catalog sync error:', error);
+          updateSyncUI('offline', 'Sync error on catalog.');
+        }
+      );
+
+      // 3. Invoices listener
+      const invoicesCol = collection(db, 'artifacts', appId, 'users', userId, 'invoices');
+      const unsubInvoices = onSnapshot(
+        invoicesCol,
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ ...docSnap.data(), id: docSnap.id });
+          });
+          list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          invoices = list;
+          if (!document.getElementById('tab-history').classList.contains('hidden')) {
+            renderHistory();
+          }
+          updateSyncUI('synced');
+        },
+        (error) => {
+          console.error('Invoices sync error:', error);
+          updateSyncUI('offline', 'Sync error on invoices.');
+        }
+      );
+
+      cloudUnsubscribers = [unsubSettings, unsubCatalog, unsubInvoices];
+    }
+
+    async function persistSettingsToCloud() {
+      if (!isCloudReady || !currentUser || !db) return;
+      try {
+        updateSyncUI('syncing');
+        const ref = doc(db, 'artifacts', appId, 'users', userId, 'app_state', 'settings');
+        await setDoc(ref, settings);
+        updateSyncUI('synced');
+      } catch (e) {
+        console.error(e);
+        updateSyncUI('offline', 'Failed to save settings to cloud.');
+      }
+    }
+
+    async function persistCatalogToCloud() {
+      if (!isCloudReady || !currentUser || !db) return;
+      try {
+        updateSyncUI('syncing');
+        const ref = doc(db, 'artifacts', appId, 'users', userId, 'app_state', 'catalog');
+        await setDoc(ref, { categories: catalog });
+        updateSyncUI('synced');
+      } catch (e) {
+        console.error(e);
+        updateSyncUI('offline', 'Failed to save catalog to cloud.');
+      }
+    }
+
+    async function persistInvoiceToCloud(inv) {
+      if (!isCloudReady || !currentUser || !db) return;
+      try {
+        updateSyncUI('syncing');
+        const ref = doc(db, 'artifacts', appId, 'users', userId, 'invoices', inv.id);
+        await setDoc(ref, inv);
+        updateSyncUI('synced');
+      } catch (e) {
+        console.error(e);
+        updateSyncUI('offline', 'Failed to save invoice to cloud.');
+      }
+    }
+
+    async function deleteInvoiceFromCloud(invId) {
+      if (!isCloudReady || !currentUser || !db) return;
+      try {
+        updateSyncUI('syncing');
+        const ref = doc(db, 'artifacts', appId, 'users', userId, 'invoices', invId);
+        await deleteDoc(ref);
+        updateSyncUI('synced');
+      } catch (e) {
+        console.error(e);
+        updateSyncUI('offline', 'Failed to delete invoice from cloud.');
+      }
+    }
+
+    // ---------- Helpers ----------
+    function formatINR(val) {
+      const num = Number(val) || 0;
+      return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function truncateTo3Decimals(num) {
+      if (!isFinite(num) || isNaN(num)) return 0;
+      return Math.trunc(num * 1000) / 1000;
+    }
+
+    function format3Dec(num) {
+      return truncateTo3Decimals(num).toFixed(3);
+    }
+
+    function calcSlabSqft(lengthIn, widthIn) {
+      const l = parseFloat(lengthIn) || 0;
+      const w = parseFloat(widthIn) || 0;
+      if (l <= 0 || w <= 0) return 0;
+      return truncateTo3Decimals((l * w) / 144);
+    }
+
+    function calcReverseGST(inclusiveTotal, gstRate) {
+      const total = Number(inclusiveTotal) || 0;
+      const rate = Number(gstRate) || 0;
+      const base = total / (1 + rate / 100);
+      const gstAmt = total - base;
+      return { base, gstAmt };
+    }
+
+    function getTodayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-indigo-600 text-white border-indigo-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border-l-4 rounded-xl shadow-lg px-4 py-3 text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          resolve(result);
+        };
+
+        document.getElementById('confirm-ok-btn').onclick = () => cleanup(true);
+        document.getElementById('confirm-cancel-btn').onclick = () => cleanup(false);
+      });
+    }
+
+    // ---------- Navigation ----------
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        if (isActive) {
+          btn.classList.add('bg-indigo-600', 'text-white', 'shadow');
+          btn.classList.remove('text-slate-300');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'inventory') renderInventory();
+      if (tabName === 'settings') populateSettingsForm();
+    }
+
+    // ---------- Settings ----------
+    function applyHeaderShopName() {
+      document.getElementById('header-shop-name').textContent = settings.shopName || 'Aura Impex';
+    }
+
+    function populateSettingsForm() {
+      document.getElementById('set-shop-name').value = settings.shopName || '';
+      document.getElementById('set-phone').value = settings.phone || '';
+      document.getElementById('set-gstin').value = settings.gstin || '';
+      document.getElementById('set-address').value = settings.address || '';
+      document.getElementById('set-inv-prefix').value = settings.invPrefix || 'AI-2026-';
+      document.getElementById('set-inv-seq').value = settings.invSeq || 1;
+      document.getElementById('set-terms').value = settings.terms || '';
+    }
+
+    async function saveSettingsFromForm() {
+      settings.shopName = document.getElementById('set-shop-name').value.trim() || 'Aura Impex';
+      settings.phone = document.getElementById('set-phone').value.trim();
+      settings.gstin = document.getElementById('set-gstin').value.trim().toUpperCase();
+      settings.address = document.getElementById('set-address').value.trim();
+      settings.invPrefix = document.getElementById('set-inv-prefix').value.trim() || 'AI-2026-';
+      settings.invSeq = Math.max(1, parseInt(document.getElementById('set-inv-seq').value, 10) || 1);
+      settings.terms = document.getElementById('set-terms').value.trim();
+
+      applyHeaderShopName();
+      if (!editingInvoiceId) {
+        document.getElementById('bill-inv-no').value = generateNextInvoiceNumber();
+      }
+      await persistSettingsToCloud();
+      showToast('Settings saved & synced!');
+    }
+
+    function generateNextInvoiceNumber() {
+      return `${settings.invPrefix}${String(settings.invSeq).padStart(3, '0')}`;
+    }
+
+    // ---------- Bill Builder ----------
+    function populateCategoryDropdown() {
+      const catSel = document.getElementById('item-category');
+      const prev = catSel.value;
+      catSel.innerHTML = catalog.map(c => `<option value="${c.id}">${escapeHTML(c.name)} (${escapeHTML(c.unitLabel)})</option>`).join('');
+      if (prev && catalog.some(c => c.id === prev)) catSel.value = prev;
+      onCategoryChange();
+    }
+
+    function onCategoryChange() {
+      const cat = catalog.find(c => c.id === document.getElementById('item-category').value);
+      if (!cat) return;
+
+      const subSel = document.getElementById('item-subcategory');
+      subSel.innerHTML = cat.items.map(it => `<option value="${it.id}">${escapeHTML(it.name)}</option>`).join('');
+      document.getElementById('item-unit-label').textContent = cat.unitLabel;
+      document.getElementById('item-qty-unit-label').textContent = cat.unit;
+
+      const slabSection = document.getElementById('slab-calculator-section');
+      const stdQtyWrapper = document.getElementById('standard-qty-wrapper');
+
+      if (cat.isSlabCalc) {
+        slabSection.classList.remove('hidden');
+        stdQtyWrapper.classList.add('hidden');
+        if (currentSlabRows.length === 0) currentSlabRows = [{ length: '', width: '' }];
+        renderSlabRows();
+      } else {
+        slabSection.classList.add('hidden');
+        stdQtyWrapper.classList.remove('hidden');
+      }
+      onSubCategoryChange();
+    }
+
+    function onSubCategoryChange() {
+      const cat = catalog.find(c => c.id === document.getElementById('item-category').value);
+      if (!cat) return;
+      const item = cat.items.find(i => i.id === document.getElementById('item-subcategory').value);
+      if (!item) return;
+      document.getElementById('item-rate').value = item.price;
+      document.getElementById('item-gst').value = item.gst;
+      updateLinePreview();
+    }
+
+    function renderSlabRows() {
+      const container = document.getElementById('slab-rows-container');
+      document.getElementById('slab-count-input').value = currentSlabRows.length;
+
+      container.innerHTML = currentSlabRows.map((row, idx) => {
+        const sqft = calcSlabSqft(row.length, row.width);
+        return `
+          <div class="grid grid-cols-12 gap-2 items-center bg-white rounded-xl border border-indigo-200/80 p-2.5 shadow-xs">
+            <div class="col-span-3 sm:col-span-2 text-xs font-bold text-indigo-900">Slab #${idx + 1}</div>
+            <div class="col-span-4 sm:col-span-3">
+              <input type="number" min="0" step="any" placeholder="Length (in)" value="${escapeHTML(row.length)}"
+                data-slab-idx="${idx}" data-slab-field="length"
+                class="slab-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div class="col-span-4 sm:col-span-3">
+              <input type="number" min="0" step="any" placeholder="Width (in)" value="${escapeHTML(row.width)}"
+                data-slab-idx="${idx}" data-slab-field="width"
+                class="slab-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div class="col-span-10 sm:col-span-3 text-right text-xs font-bold text-indigo-700">
+              <span id="slab-sqft-${idx}">${format3Dec(sqft)}</span> sq.ft.
+            </div>
+            <div class="col-span-2 sm:col-span-1 flex justify-end">
+              ${currentSlabRows.length > 1 ? `
+                <button type="button" data-remove-slab="${idx}" class="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Remove slab">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.slab-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.slabIdx);
+          const f = e.target.dataset.slabField;
+          currentSlabRows[i][f] = e.target.value;
+          const sqEl = document.getElementById(`slab-sqft-${i}`);
+          if (sqEl) sqEl.textContent = format3Dec(calcSlabSqft(currentSlabRows[i].length, currentSlabRows[i].width));
+          updateSlabTotals();
+          updateLinePreview();
+        });
+      });
+
+      container.querySelectorAll('[data-remove-slab]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          currentSlabRows.splice(Number(e.currentTarget.dataset.removeSlab), 1);
+          renderSlabRows();
+          updateLinePreview();
+        });
+      });
+
+      updateSlabTotals();
+    }
+
+    function updateSlabTotals() {
+      let totalSqft = 0;
+      currentSlabRows.forEach(r => totalSqft += calcSlabSqft(r.length, r.width));
+      totalSqft = truncateTo3Decimals(totalSqft);
+      document.getElementById('slab-total-count').textContent = currentSlabRows.length;
+      document.getElementById('slab-total-sqft').textContent = `${format3Dec(totalSqft)} sq.ft.`;
+      return totalSqft;
+    }
+
+    function updateLinePreview() {
+      const cat = catalog.find(c => c.id === document.getElementById('item-category').value);
+      if (!cat) return;
+      const rate = parseFloat(document.getElementById('item-rate').value) || 0;
+      const gst = parseFloat(document.getElementById('item-gst').value) || 0;
+      const qty = cat.isSlabCalc ? updateSlabTotals() : (parseFloat(document.getElementById('item-qty').value) || 0);
+      const inclusiveTotal = qty * rate;
+      const { base, gstAmt } = calcReverseGST(inclusiveTotal, gst);
+
+      document.getElementById('preview-line-total').textContent = formatINR(inclusiveTotal);
+      document.getElementById('preview-base').textContent = formatINR(base);
+      document.getElementById('preview-gst').textContent = formatINR(gstAmt);
+    }
+
+    function addCurrentItemToBill() {
+      const cat = catalog.find(c => c.id === document.getElementById('item-category').value);
+      if (!cat) return;
+      const sub = cat.items.find(i => i.id === document.getElementById('item-subcategory').value);
+      if (!sub) return;
+
+      const rate = parseFloat(document.getElementById('item-rate').value) || 0;
+      const gst = parseFloat(document.getElementById('item-gst').value) || 0;
+      if (rate <= 0) return showToast('Please enter a valid price greater than 0.', 'error');
+
+      let qty = 0;
+      let slabs = null;
+
+      if (cat.isSlabCalc) {
+        const validSlabs = currentSlabRows
+          .map((r, i) => ({
+            index: i + 1,
+            length: parseFloat(r.length) || 0,
+            width: parseFloat(r.width) || 0,
+            sqft: calcSlabSqft(r.length, r.width)
+          }))
+          .filter(s => s.length > 0 && s.width > 0);
+        if (validSlabs.length === 0) return showToast('Enter Length & Width (inches) for at least one slab.', 'error');
+        qty = truncateTo3Decimals(validSlabs.reduce((sum, s) => sum + s.sqft, 0));
+        slabs = validSlabs;
+      } else {
+        qty = parseFloat(document.getElementById('item-qty').value) || 0;
+        if (qty <= 0) return showToast('Quantity must be greater than 0.', 'error');
+      }
+
+      const inclusiveTotal = qty * rate;
+      const { base, gstAmt } = calcReverseGST(inclusiveTotal, gst);
+
+      currentBillItems.push({
+        uid: Date.now() + Math.random().toString(36).slice(2, 6),
+        categoryId: cat.id,
+        categoryName: cat.name,
+        itemName: sub.name,
+        unit: cat.unit,
+        isSlabCalc: cat.isSlabCalc,
+        slabs, qty, rate, gst, inclusiveTotal,
+        baseValue: base,
+        gstAmount: gstAmt
+      });
+
+      if (cat.isSlabCalc) {
+        currentSlabRows = [{ length: '', width: '' }];
+        renderSlabRows();
+      } else {
+        document.getElementById('item-qty').value = 1;
+      }
+
+      renderBillItems();
+      updateInvoiceSummary();
+      updateLinePreview();
+      showToast(`${cat.name} (${sub.name}) added!`);
+    }
+
+    function renderBillItems() {
+      const listEl = document.getElementById('bill-items-list');
+      const emptyEl = document.getElementById('bill-items-empty');
+      document.getElementById('bill-items-count').textContent = currentBillItems.length;
+
+      if (currentBillItems.length === 0) {
+        listEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.classList.remove('hidden');
+
+      listEl.innerHTML = currentBillItems.map((it, idx) => {
+        const qtyDisplay = it.isSlabCalc ? `${format3Dec(it.qty)} sq.ft. (${it.slabs.length} slab${it.slabs.length > 1 ? 's' : ''})` : `${it.qty} ${it.unit}`;
+        const slabDetailsHTML = it.isSlabCalc && it.slabs ? `
+          <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+            ${it.slabs.map((s, sIdx) => `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 text-[11px] font-medium border border-indigo-100">
+                Slab #${sIdx + 1}: ${s.length}" × ${s.width}" = <strong>${format3Dec(s.sqft)} sq.ft.</strong>
+              </span>
+            `).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold text-slate-400">#${idx + 1}</span>
+                  <span class="text-sm font-bold text-slate-900">${escapeHTML(it.categoryName)} — ${escapeHTML(it.itemName)}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">${it.gst}% GST incl.</span>
+                </div>
+                <div class="text-xs text-slate-600 mt-1">
+                  Qty: <strong class="text-slate-800">${qtyDisplay}</strong> × ${formatINR(it.rate)}/${escapeHTML(it.unit)}
+                  <span class="mx-1.5 text-slate-300">|</span>
+                  Base: ${formatINR(it.baseValue)} • GST: ${formatINR(it.gstAmount)}
+                </div>
+              </div>
+              <div class="text-right shrink-0 flex items-center gap-3">
+                <div class="text-sm sm:text-base font-extrabold text-slate-900">${formatINR(it.inclusiveTotal)}</div>
+                <button type="button" data-remove-item="${it.uid}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+            ${slabDetailsHTML}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-remove-item]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          currentBillItems = currentBillItems.filter(x => x.uid !== e.currentTarget.dataset.removeItem);
+          renderBillItems();
+          updateInvoiceSummary();
+        });
+      });
+    }
+
+    function computeInvoiceTotals(items, discountVal, taxType) {
+      const subtotal = items.reduce((sum, it) => sum + it.inclusiveTotal, 0);
+      const discount = Math.min(Math.max(0, Number(discountVal) || 0), subtotal);
+      const ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 0;
+
+      let totalTaxable = 0;
+      let totalGST = 0;
+      items.forEach(it => {
+        const { base, gstAmt } = calcReverseGST(it.inclusiveTotal * ratio, it.gst);
+        totalTaxable += base;
+        totalGST += gstAmt;
+      });
+
+      const grandTotal = subtotal - discount;
+      return {
+        subtotal, discount, totalTaxable, totalGST,
+        cgst: taxType === 'CGST_SGST' ? totalGST / 2 : 0,
+        sgst: taxType === 'CGST_SGST' ? totalGST / 2 : 0,
+        igst: taxType === 'IGST' ? totalGST : 0,
+        grandTotal
+      };
+    }
+
+    function updateInvoiceSummary() {
+      const t = computeInvoiceTotals(
+        currentBillItems,
+        parseFloat(document.getElementById('bill-discount').value) || 0,
+        document.getElementById('bill-tax-type').value
+      );
+      const status = document.getElementById('bill-status').value;
+      const paidAmount = parseFloat(document.getElementById('bill-paid-amount').value) || 0;
+
+      document.getElementById('sum-subtotal').textContent = formatINR(t.subtotal);
+      document.getElementById('sum-taxable').textContent = formatINR(t.totalTaxable);
+      document.getElementById('sum-total-gst').textContent = formatINR(t.totalGST);
+      document.getElementById('sum-grand-total').textContent = formatINR(t.grandTotal);
+
+      const isIGST = document.getElementById('bill-tax-type').value === 'IGST';
+      document.getElementById('sum-cgst-row').classList.toggle('hidden', isIGST);
+      document.getElementById('sum-sgst-row').classList.toggle('hidden', isIGST);
+      document.getElementById('sum-igst-row').classList.toggle('hidden', !isIGST);
+      document.getElementById('sum-cgst').textContent = formatINR(t.cgst);
+      document.getElementById('sum-sgst').textContent = formatINR(t.sgst);
+      document.getElementById('sum-igst').textContent = formatINR(t.igst);
+
+      document.getElementById('partial-paid-wrapper').classList.toggle('hidden', status !== 'Partial');
+      if (status === 'Partial') {
+        document.getElementById('sum-balance-due').textContent = formatINR(Math.max(0, t.grandTotal - paidAmount));
+      }
+    }
+
+    function buildInvoiceObjectFromForm() {
+      const discount = parseFloat(document.getElementById('bill-discount').value) || 0;
+      const taxType = document.getElementById('bill-tax-type').value;
+      const status = document.getElementById('bill-status').value;
+      const totals = computeInvoiceTotals(currentBillItems, discount, taxType);
+      const paidAmount = status === 'Paid' ? totals.grandTotal : (status === 'Partial' ? (parseFloat(document.getElementById('bill-paid-amount').value) || 0) : 0);
+
+      return {
+        id: editingInvoiceId || ('inv_' + Date.now()),
+        invoiceNo: document.getElementById('bill-inv-no').value.trim() || generateNextInvoiceNumber(),
+        date: document.getElementById('bill-date').value || getTodayISO(),
+        taxType, status, paidAmount,
+        updatedAt: Date.now(),
+        customer: {
+          name: document.getElementById('cust-name').value.trim() || 'Walk-in Customer',
+          phone: document.getElementById('cust-phone').value.trim(),
+          address: document.getElementById('cust-address').value.trim(),
+          gstin: document.getElementById('cust-gstin').value.trim().toUpperCase()
+        },
+        notes: document.getElementById('bill-notes').value.trim(),
+        items: structuredClone(currentBillItems),
+        totals
+      };
+    }
+
+    async function saveCurrentInvoice() {
+      if (currentBillItems.length === 0) return showToast('Please add at least one item before saving.', 'error');
+
+      const inv = buildInvoiceObjectFromForm();
+      const existingIdx = invoices.findIndex(x => x.id === inv.id);
+      if (existingIdx !== -1) {
+        invoices[existingIdx] = inv;
+      } else {
+        invoices.unshift(inv);
+        settings.invSeq = (settings.invSeq || 1) + 1;
+        await persistSettingsToCloud();
+      }
+      editingInvoiceId = inv.id;
+      document.getElementById('bill-mode-heading').textContent = `Editing ${inv.invoiceNo}`;
+      await persistInvoiceToCloud(inv);
+      showToast(`Invoice ${inv.invoiceNo} saved & synced!`);
+    }
+
+    function resetBillForm() {
+      editingInvoiceId = null;
+      currentBillItems = [];
+      currentSlabRows = [{ length: '', width: '' }];
+      document.getElementById('bill-mode-heading').textContent = 'Create New Bill';
+      document.getElementById('bill-inv-no').value = generateNextInvoiceNumber();
+      document.getElementById('bill-date').value = getTodayISO();
+      document.getElementById('bill-status').value = 'Unpaid';
+      document.getElementById('bill-tax-type').value = 'CGST_SGST';
+      document.getElementById('cust-name').value = '';
+      document.getElementById('cust-phone').value = '';
+      document.getElementById('cust-address').value = '';
+      document.getElementById('cust-gstin').value = '';
+      document.getElementById('bill-discount').value = 0;
+      document.getElementById('bill-paid-amount').value = 0;
+      document.getElementById('bill-notes').value = '';
+      renderBillItems();
+      if (catalog.find(c => c.id === document.getElementById('item-category').value)?.isSlabCalc) renderSlabRows();
+      updateInvoiceSummary();
+      updateLinePreview();
+    }
+
+    function loadInvoiceForEdit(invId) {
+      const inv = invoices.find(x => x.id === invId);
+      if (!inv) return;
+      editingInvoiceId = inv.id;
+      currentBillItems = structuredClone(inv.items);
+      document.getElementById('bill-mode-heading').textContent = `Editing ${inv.invoiceNo}`;
+      document.getElementById('bill-inv-no').value = inv.invoiceNo;
+      document.getElementById('bill-date').value = inv.date;
+      document.getElementById('bill-status').value = inv.status;
+      document.getElementById('bill-tax-type').value = inv.taxType || 'CGST_SGST';
+      document.getElementById('cust-name').value = inv.customer.name || '';
+      document.getElementById('cust-phone').value = inv.customer.phone || '';
+      document.getElementById('cust-address').value = inv.customer.address || '';
+      document.getElementById('cust-gstin').value = inv.customer.gstin || '';
+      document.getElementById('bill-discount').value = inv.totals.discount || 0;
+      document.getElementById('bill-paid-amount').value = inv.paidAmount || 0;
+      document.getElementById('bill-notes').value = inv.notes || '';
+      renderBillItems();
+      updateInvoiceSummary();
+      switchTab('bill');
+      showToast(`Loaded ${inv.invoiceNo} for editing.`, 'info');
+    }
+
+    // ---------- A4 Print / PDF ----------
+    function renderAndPrintInvoice(inv) {
+      const printArea = document.getElementById('print-area');
+      const t = inv.totals;
+
+      const rowsHTML = inv.items.map((it, idx) => {
+        const qtyTxt = it.isSlabCalc ? `${format3Dec(it.qty)} sq.ft.` : `${it.qty} ${it.unit}`;
+        const slabList = it.isSlabCalc && it.slabs ? `
+          <div style="margin-top:4px;font-size:10px;color:#475569;">
+            <strong>Slab Measurements (${it.slabs.length}):</strong>
+            ${it.slabs.map((s, si) => `Slab #${si + 1}: ${s.length}"×${s.width}" (${format3Dec(s.sqft)} sq.ft.)`).join(' • ')}
+          </div>` : '';
+        return `
+          <tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:8px 6px;vertical-align:top;">${idx + 1}</td>
+            <td style="padding:8px 6px;vertical-align:top;">
+              <div style="font-weight:700;color:#0f172a;">${escapeHTML(it.categoryName)} — ${escapeHTML(it.itemName)}</div>
+              ${slabList}
+            </td>
+            <td style="padding:8px 6px;text-align:right;vertical-align:top;white-space:nowrap;">${qtyTxt}</td>
+            <td style="padding:8px 6px;text-align:right;vertical-align:top;white-space:nowrap;">${formatINR(it.rate)}</td>
+            <td style="padding:8px 6px;text-align:center;vertical-align:top;">${it.gst}%</td>
+            <td style="padding:8px 6px;text-align:right;vertical-align:top;white-space:nowrap;">${formatINR(it.baseValue)}</td>
+            <td style="padding:8px 6px;text-align:right;vertical-align:top;font-weight:700;white-space:nowrap;">${formatINR(it.inclusiveTotal)}</td>
+          </tr>`;
+      }).join('');
+
+      printArea.innerHTML = `
+        <div style="font-family:'Inter',Arial,sans-serif;color:#0f172a;font-size:12px;line-height:1.45;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1e293b;padding-bottom:12px;margin-bottom:14px;">
+            <div>
+              <div style="font-size:20px;font-weight:800;">${escapeHTML(settings.shopName)}</div>
+              <div style="color:#475569;margin-top:2px;">${escapeHTML(settings.address)}</div>
+              <div style="color:#475569;">Phone: ${escapeHTML(settings.phone)} | GSTIN: <strong>${escapeHTML(settings.gstin)}</strong></div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;font-weight:800;color:#4f46e5;">TAX INVOICE</div>
+              <div style="margin-top:4px;">Invoice #: <strong>${escapeHTML(inv.invoiceNo)}</strong></div>
+              <div>Date: <strong>${escapeHTML(inv.date)}</strong></div>
+              <div>Status: <strong>${escapeHTML(inv.status)}</strong></div>
+            </div>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+            <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;">Bill To</div>
+            <div style="font-size:14px;font-weight:700;margin-top:2px;">${escapeHTML(inv.customer.name)}</div>
+            ${inv.customer.phone ? `<div>Phone: ${escapeHTML(inv.customer.phone)}</div>` : ''}
+            ${inv.customer.address ? `<div>Address: ${escapeHTML(inv.customer.address)}</div>` : ''}
+            ${inv.customer.gstin ? `<div>GSTIN: <strong>${escapeHTML(inv.customer.gstin)}</strong></div>` : ''}
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:16px;">
+            <thead>
+              <tr style="background:#0f172a;color:#ffffff;">
+                <th style="padding:8px 6px;text-align:left;width:28px;">#</th>
+                <th style="padding:8px 6px;text-align:left;">Description</th>
+                <th style="padding:8px 6px;text-align:right;">Qty</th>
+                <th style="padding:8px 6px;text-align:right;">Rate (Incl.)</th>
+                <th style="padding:8px 6px;text-align:center;">GST</th>
+                <th style="padding:8px 6px;text-align:right;">Taxable Base</th>
+                <th style="padding:8px 6px;text-align:right;">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHTML}</tbody>
+          </table>
+
+          <div style="display:flex;justify-content:space-between;gap:20px;align-items:flex-start;">
+            <div style="flex:1;font-size:10px;color:#475569;">
+              ${inv.notes ? `<div style="margin-bottom:8px;"><strong>Notes:</strong> ${escapeHTML(inv.notes)}</div>` : ''}
+              <div style="font-weight:700;color:#0f172a;margin-bottom:2px;">Terms & Conditions</div>
+              <div style="white-space:pre-line;">${escapeHTML(settings.terms)}</div>
+            </div>
+            <div style="width:260px;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Subtotal (Incl. GST)</span><strong>${formatINR(t.subtotal)}</strong></div>
+              ${t.discount > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:4px;color:#be123c;"><span>Discount</span><strong>-${formatINR(t.discount)}</strong></div>` : ''}
+              <div style="border-top:1px dashed #cbd5e1;margin:6px 0;padding-top:6px;font-size:11px;color:#334155;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>Taxable Base Value</span><span>${formatINR(t.totalTaxable)}</span></div>
+                ${inv.taxType === 'IGST'
+                  ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>IGST</span><span>${formatINR(t.igst)}</span></div>`
+                  : `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>CGST</span><span>${formatINR(t.cgst)}</span></div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>SGST</span><span>${formatINR(t.sgst)}</span></div>`}
+              </div>
+              <div style="border-top:2px solid #0f172a;margin-top:6px;padding-top:6px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;">
+                <span>Grand Total</span><span>${formatINR(t.grandTotal)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:36px;display:flex;justify-content:space-between;font-size:11px;color:#475569;">
+            <div>Customer Signature</div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;color:#0f172a;">For ${escapeHTML(settings.shopName)}</div>
+              <div style="margin-top:22px;">Authorized Signatory</div>
+            </div>
+          </div>
+        </div>`;
+
+      window.print();
+    }
+
+    // ---------- WhatsApp Share ----------
+    function shareViaWhatsApp(inv) {
+      const t = inv.totals;
+      const lines = [
+        `*${settings.shopName}*`,
+        `Invoice: *${inv.invoiceNo}* | Date: ${inv.date}`,
+        `Customer: ${inv.customer.name}`,
+        `------------------------`
+      ];
+      inv.items.forEach((it, i) => {
+        const q = it.isSlabCalc ? `${format3Dec(it.qty)} sq.ft. (${it.slabs.length} slabs)` : `${it.qty} ${it.unit}`;
+        lines.push(`${i + 1}. ${it.categoryName} - ${it.itemName}: ${q} = ${formatINR(it.inclusiveTotal)}`);
+      });
+      lines.push(`------------------------`);
+      lines.push(`Taxable Base: ${formatINR(t.totalTaxable)}`);
+      lines.push(inv.taxType === 'IGST' ? `IGST: ${formatINR(t.igst)}` : `CGST: ${formatINR(t.cgst)} | SGST: ${formatINR(t.sgst)}`);
+      if (t.discount > 0) lines.push(`Discount: -${formatINR(t.discount)}`);
+      lines.push(`*Grand Total: ${formatINR(t.grandTotal)}*`);
+      lines.push(`Status: ${inv.status}`);
+      const text = encodeURIComponent(lines.join('\n'));
+      const phone = (inv.customer.phone || '').replace(/\D/g, '');
+      window.open(phone.length >= 10 ? `https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
+    }
+
+    // ---------- History ----------
+    function renderHistory() {
+      const query = (document.getElementById('history-search').value || '').toLowerCase().trim();
+      const statusFilter = document.getElementById('history-status-filter').value;
+
+      const totalBilled = invoices.reduce((s, inv) => s + (inv.totals?.grandTotal || 0), 0);
+      const paidCount = invoices.filter(inv => inv.status === 'Paid').length;
+      const pendingAmount = invoices.reduce((s, inv) => inv.status === 'Paid' ? s : s + Math.max(0, (inv.totals?.grandTotal || 0) - (inv.paidAmount || 0)), 0);
+
+      document.getElementById('kpi-total-count').textContent = invoices.length;
+      document.getElementById('kpi-total-billed').textContent = formatINR(totalBilled);
+      document.getElementById('kpi-paid-count').textContent = paidCount;
+      document.getElementById('kpi-pending-amount').textContent = formatINR(pendingAmount);
+
+      const filtered = invoices.filter(inv => {
+        const matchesStatus = statusFilter === 'All' || inv.status === statusFilter;
+        const matchesQuery = !query || (inv.invoiceNo || '').toLowerCase().includes(query) || (inv.customer?.name || '').toLowerCase().includes(query) || (inv.customer?.phone || '').toLowerCase().includes(query);
+        return matchesStatus && matchesQuery;
+      });
+
+      const listEl = document.getElementById('history-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400"><p class="text-sm font-medium text-slate-600">No matching invoices found.</p></div>`;
+        return;
+      }
+
+      const badgeClass = (s) => s === 'Paid' ? 'bg-emerald-100 text-emerald-800' : (s === 'Partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+
+      listEl.innerHTML = filtered.map(inv => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-slate-900">${escapeHTML(inv.invoiceNo)}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${badgeClass(inv.status)}">${escapeHTML(inv.status)}</span>
+              <span class="text-xs text-slate-400">${escapeHTML(inv.date)}</span>
+            </div>
+            <div class="text-sm font-medium text-slate-700 mt-1">${escapeHTML(inv.customer.name)} ${inv.customer.phone ? `<span class="text-slate-400">• ${escapeHTML(inv.customer.phone)}</span>` : ''}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${inv.items.length} item(s) • Taxable: ${formatINR(inv.totals.totalTaxable)} • GST: ${formatINR(inv.totals.totalGST)}</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
+            <div class="text-lg font-extrabold text-slate-900 mr-2">${formatINR(inv.totals.grandTotal)}</div>
+            <button data-print-inv="${inv.id}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Print / PDF</button>
+            <button data-wa-inv="${inv.id}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">WhatsApp</button>
+            <button data-edit-inv="${inv.id}" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">Edit</button>
+            <button data-del-inv="${inv.id}" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">Delete</button>
+          </div>
+        </div>`).join('');
+
+      listEl.querySelectorAll('[data-print-inv]').forEach(b => b.onclick = () => { const i = invoices.find(x => x.id === b.dataset.printInv); if (i) renderAndPrintInvoice(i); });
+      listEl.querySelectorAll('[data-wa-inv]').forEach(b => b.onclick = () => { const i = invoices.find(x => x.id === b.dataset.waInv); if (i) shareViaWhatsApp(i); });
+      listEl.querySelectorAll('[data-edit-inv]').forEach(b => b.onclick = () => loadInvoiceForEdit(b.dataset.editInv));
+      listEl.querySelectorAll('[data-del-inv]').forEach(b => b.onclick = async () => {
+        const ok = await showConfirm('Delete Invoice', 'Permanently delete this invoice from all synced devices?');
+        if (!ok) return;
+        const id = b.dataset.delInv;
+        invoices = invoices.filter(x => x.id !== id);
+        renderHistory();
+        await deleteInvoiceFromCloud(id);
+        showToast('Invoice deleted.', 'info');
+      });
+    }
+
+    // ---------- Inventory ----------
+    function renderInventory() {
+      const container = document.getElementById('inventory-categories-container');
+      container.innerHTML = catalog.map((cat, cIdx) => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
+          <div class="pb-3 border-b border-slate-100">
+            <h3 class="text-base font-bold text-slate-900">${escapeHTML(cat.name)}</h3>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Unit: ${escapeHTML(cat.unitLabel)}</span>
+              ${cat.isSlabCalc ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Multi-Slab Inches Calc (3 dec)</span>` : ''}
+            </div>
+          </div>
+          <div class="mt-3 space-y-2.5 flex-1">
+            ${cat.items.map((it, iIdx) => `
+              <div class="grid grid-cols-12 gap-2 items-center">
+                <div class="col-span-5 text-sm font-medium text-slate-800 truncate">${escapeHTML(it.name)}</div>
+                <div class="col-span-4 relative">
+                  <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">₹</span>
+                  <input type="number" min="0" step="0.01" value="${it.price}" data-cat="${cIdx}" data-item="${iIdx}" data-field="price"
+                    class="inv-edit w-full rounded-lg border border-slate-300 pl-6 pr-2 py-1.5 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div class="col-span-3 relative">
+                  <input type="number" min="0" max="100" step="0.1" value="${it.gst}" data-cat="${cIdx}" data-item="${iIdx}" data-field="gst"
+                    class="inv-edit w-full rounded-lg border border-slate-300 px-2 pr-6 py-1.5 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
+            <input type="text" placeholder="Add new size / sub-category..." id="new-sub-${cIdx}" class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <button data-add-sub="${cIdx}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">+ Add</button>
+          </div>
+        </div>`).join('');
+
+      container.querySelectorAll('.inv-edit').forEach(inp => {
+        inp.addEventListener('change', async (e) => {
+          const cIdx = Number(e.target.dataset.cat);
+          const iIdx = Number(e.target.dataset.item);
+          const field = e.target.dataset.field;
+          catalog[cIdx].items[iIdx][field] = Math.max(0, parseFloat(e.target.value) || 0);
+          onSubCategoryChange();
+          await persistCatalogToCloud();
+          showToast(`Updated & synced ${catalog[cIdx].items[iIdx].name}!`);
+        });
+      });
+
+      container.querySelectorAll('[data-add-sub]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const cIdx = Number(btn.dataset.addSub);
+          const inp = document.getElementById(`new-sub-${cIdx}`);
+          const name = inp.value.trim();
+          if (!name) return;
+          catalog[cIdx].items.push({
+            id: 'custom_' + Date.now(),
+            name,
+            price: catalog[cIdx].items[0]?.price || 100,
+            gst: catalog[cIdx].items[0]?.gst || 18
+          });
+          renderInventory();
+          populateCategoryDropdown();
+          await persistCatalogToCloud();
+          showToast(`Added "${name}" & synced!`);
+        });
+      });
+    }
+
+    // ---------- Event Wiring ----------
+    function initUI() {
+      applyHeaderShopName();
+      populateCategoryDropdown();
+      document.getElementById('bill-inv-no').value = generateNextInvoiceNumber();
+      document.getElementById('bill-date').value = getTodayISO();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('header-sync-pill').addEventListener('click', () => switchTab('settings'));
+
+      document.getElementById('item-category').addEventListener('change', onCategoryChange);
+      document.getElementById('item-subcategory').addEventListener('change', onSubCategoryChange);
+      document.getElementById('item-rate').addEventListener('input', updateLinePreview);
+      document.getElementById('item-gst').addEventListener('input', updateLinePreview);
+      document.getElementById('item-qty').addEventListener('input', updateLinePreview);
+
+      document.getElementById('slab-count-input').addEventListener('change', (e) => {
+        const count = Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 1));
+        while (currentSlabRows.length < count) currentSlabRows.push({ length: '', width: '' });
+        if (currentSlabRows.length > count) currentSlabRows = currentSlabRows.slice(0, count);
+        renderSlabRows();
+        updateLinePreview();
+      });
+
+      document.getElementById('btn-add-slab-row').addEventListener('click', () => {
+        currentSlabRows.push({ length: '', width: '' });
+        renderSlabRows();
+        updateLinePreview();
+      });
+
+      document.getElementById('btn-add-item').addEventListener('click', addCurrentItemToBill);
+      document.getElementById('bill-discount').addEventListener('input', updateInvoiceSummary);
+      document.getElementById('bill-tax-type').addEventListener('change', updateInvoiceSummary);
+      document.getElementById('bill-status').addEventListener('change', updateInvoiceSummary);
+      document.getElementById('bill-paid-amount').addEventListener('input', updateInvoiceSummary);
+
+      document.getElementById('btn-reset-bill').addEventListener('click', async () => {
+        if (currentBillItems.length > 0) {
+          const ok = await showConfirm('Clear Bill', 'Start a new blank invoice? Unsaved changes will be cleared.');
+          if (!ok) return;
+        }
+        resetBillForm();
+      });
+
+      document.getElementById('btn-save-invoice').addEventListener('click', saveCurrentInvoice);
+      document.getElementById('btn-print-invoice').addEventListener('click', () => {
+        if (currentBillItems.length === 0) return showToast('Add items before printing.', 'error');
+        renderAndPrintInvoice(buildInvoiceObjectFromForm());
+      });
+      document.getElementById('btn-whatsapp-share').addEventListener('click', () => {
+        if (currentBillItems.length === 0) return showToast('Add items before sharing.', 'error');
+        shareViaWhatsApp(buildInvoiceObjectFromForm());
+      });
+
+      document.getElementById('history-search').addEventListener('input', renderHistory);
+      document.getElementById('history-status-filter').addEventListener('change', renderHistory);
+
+      document.getElementById('btn-reset-catalog').addEventListener('click', async () => {
+        const ok = await showConfirm('Reset Default Catalog', 'Restore all 10 default categories and sample prices across devices?');
+        if (!ok) return;
+        catalog = structuredClone(DEFAULT_CATALOG);
+        renderInventory();
+        populateCategoryDropdown();
+        await persistCatalogToCloud();
+        showToast('Catalog reset & synced!', 'info');
+      });
+
+      document.getElementById('btn-save-settings').addEventListener('click', saveSettingsFromForm);
+
+      updateInvoiceSummary();
+      updateLinePreview();
+      initFirebaseAndSync();
+    }
+
+    window.addEventListener('DOMContentLoaded', initUI);
+  </script>
+
+  <div id="authOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/90 p-4">
+    <form id="authForm" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4">
+      <h2 class="text-xl font-bold text-slate-800">Aura Impex Login</h2>
+      <input id="loginEmail" type="email" required placeholder="Email"
+        class="w-full rounded-lg border px-3 py-2 text-sm" />
+      <input id="loginPassword" type="password" required placeholder="Password"
+        class="w-full rounded-lg border px-3 py-2 text-sm" />
+      <p id="authError" class="hidden text-xs text-red-600"></p>
+      <button type="submit"
+        class="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+        Sign In & Sync
+      </button>
+    </form>
+  </div>
+</body>
+</html>
